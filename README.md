@@ -1,13 +1,36 @@
-# Stripe Agent Toolkit
+![Hero GIF](https://stripe.dev/images/badges/ai-banner.gif)
 
-The Stripe Agent Toolkit enables popular agent frameworks including OpenAI's Agent SDK, LangChain, CrewAI, Vercel's AI SDK, and Model Context Protocol (MCP) to integrate with Stripe APIs through function calling. The
-library is not exhaustive of the entire Stripe API. It includes support for both Python and TypeScript and is built directly on top of the Stripe [Python][python-sdk] and [Node][node-sdk] SDKs.
+# Stripe AI
 
-Included below are basic instructions, but refer to the [Python](/python) and [TypeScript](/typescript) packages for more information.
+This repo is the one-stop shop for building AI-powered products and businesses on top of Stripe. 
 
-## Python
+It contains a collection of SDKs to help you integrate Stripe with LLMs and agent frameworks, including: 
 
-### Installation
+* [`@stripe/agent-toolkit`](/tools/typescript) - for integrating Stripe APIs with popular agent frameworks through function calling—available in [Python](/tools/python) and [TypeScript](/tools/typescript).
+* [`@stripe/ai-sdk`](/llm/ai-sdk) - for integrating Stripe's billing infrastructure with Vercel's [`ai`](https://npm.im/ai) and [`@ai-sdk`](https://ai-sdk.dev/) libraries.
+* [`@stripe/token-meter`](/llm/token-meter) - for integrating Stripe's billing infrastructure with native SDKs from OpenAI, Anthropic, and Google Gemini, without any framework dependencies.
+
+## Model Context Protocol (MCP)
+
+Stripe hosts a remote MCP server at `https://mcp.stripe.com`. This allows secure MCP client access via OAuth. View the docs [here](https://docs.stripe.com/mcp#remote).
+
+The Stripe Agent Toolkit also exposes tools in the [Model Context Protocol (MCP)](https://modelcontextprotocol.com/) format. Or, to run a local Stripe MCP server using npx, use the following command:
+
+```sh
+npx -y @stripe/mcp --tools=all --api-key=YOUR_STRIPE_SECRET_KEY
+```
+
+See [MCP](/tools/modelcontextprotocol) for more details.
+
+## Agent toolkit
+
+Stripe's Agent Toolkit enables popular agent frameworks including OpenAI's Agent SDK, LangChain, CrewAI, and Vercel's AI SDK to integrate with Stripe APIs through function calling. The library is not exhaustive of the entire Stripe API. It includes support for Python and TypeScript, and is built directly on top of the Stripe [Python][python-sdk] and [Node][node-sdk] SDKs.
+
+Included below are basic instructions, but refer to [Python](/tools/python) and [TypeScript](/tools/typescript) packages for more information.
+
+### Python
+
+#### Installation
 
 You don't need this source code unless you want to modify the package. If you just
 want to use the package run:
@@ -16,11 +39,11 @@ want to use the package run:
 pip install stripe-agent-toolkit
 ```
 
-#### Requirements
+##### Requirements
 
 - Python 3.11+
 
-### Usage
+#### Usage
 
 The library needs to be configured with your account's secret key which is
 available in your [Stripe Dashboard][api-keys].
@@ -52,9 +75,9 @@ stripe_agent = Agent(
 )
 ```
 
-Examples for OpenAI's Agent SDK,LangChain, and CrewAI are included in [/examples](/python/examples).
+Examples for OpenAI's Agent SDK,LangChain, and CrewAI are included in [/examples](/tools/python/examples).
 
-#### Context
+##### Context
 
 In some cases you will want to provide values that serve as defaults when making requests. Currently, the `account` context value enables you to make API calls for your [connected accounts](https://docs.stripe.com/connect/authentication).
 
@@ -69,22 +92,22 @@ stripe_agent_toolkit = StripeAgentToolkit(
 )
 ```
 
-## TypeScript
+### TypeScript
 
-### Installation
+#### Installation
 
 You don't need this source code unless you want to modify the package. If you just
 want to use the package run:
 
-```
+```sh
 npm install @stripe/agent-toolkit
 ```
 
-#### Requirements
+##### Requirements
 
 - Node 18+
 
-### Usage
+#### Usage
 
 The library needs to be configured with your account's secret key which is available in your [Stripe Dashboard][api-keys]. Additionally, `configuration` enables you to specify the types of actions that can be taken using the toolkit.
 
@@ -103,7 +126,7 @@ const stripeAgentToolkit = new StripeAgentToolkit({
 });
 ```
 
-#### Tools
+##### Tools
 
 The toolkit works with LangChain and Vercel's AI SDK and can be passed as a list of tools. For example:
 
@@ -124,7 +147,7 @@ const agentExecutor = new AgentExecutor({
 });
 ```
 
-#### Context
+##### Context
 
 In some cases you will want to provide values that serve as defaults when making requests. Currently, the `account` context value enables you to make API calls for your [connected accounts](https://docs.stripe.com/connect/authentication).
 
@@ -139,112 +162,14 @@ const stripeAgentToolkit = new StripeAgentToolkit({
 });
 ```
 
-#### Metered billing
-
-For Vercel's AI SDK, you can use middleware to submit billing events for usage. All that is required is the customer ID and the input/output meters to bill.
-
-```typescript
-import { StripeAgentToolkit } from "@stripe/agent-toolkit/ai-sdk";
-import { openai } from "@ai-sdk/openai";
-import {
-  generateText,
-  experimental_wrapLanguageModel as wrapLanguageModel,
-} from "ai";
-
-const stripeAgentToolkit = new StripeAgentToolkit({
-  secretKey: process.env.STRIPE_SECRET_KEY!,
-  configuration: {
-    actions: {
-      paymentLinks: {
-        create: true,
-      },
-    },
-  },
-});
-
-const model = wrapLanguageModel({
-  model: openai("gpt-4o"),
-  middleware: stripeAgentToolkit.middleware({
-    billing: {
-      customer: "cus_123",
-      meters: {
-        input: "input_tokens",
-        output: "output_tokens",
-      },
-    },
-  }),
-});
-```
-
-## Model Context Protocol
-
-Stripe hosts a remote MCP server at `https://mcp.stripe.com`. View the docs [here](https://docs.stripe.com/mcp#remote).
-
-The Stripe Agent Toolkit also supports the [Model Context Protocol (MCP)](https://modelcontextprotocol.com/).  To run a local Stripe MCP server using npx, use the following command:
-
-```bash
-npx -y @stripe/mcp --tools=all --api-key=YOUR_STRIPE_SECRET_KEY
-```
-
-Replace `YOUR_STRIPE_SECRET_KEY` with your actual Stripe secret key. Or, you could set the STRIPE_SECRET_KEY in your environment variables.
-
-Alternatively, you can set up your own MCP server. For example:
-
-```typescript
-import { StripeAgentToolkit } from "@stripe/agent-toolkit/modelcontextprotocol";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-
-const server = new StripeAgentToolkit({
-  secretKey: process.env.STRIPE_SECRET_KEY!,
-  configuration: {
-    actions: {
-      paymentLinks: {
-        create: true,
-      },
-      products: {
-        create: true,
-      },
-      prices: {
-        create: true,
-      },
-    },
-  },
-});
-
-async function main() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
-  console.error("Stripe MCP Server running on stdio");
-}
-
-main().catch((error) => {
-  console.error("Fatal error in main():", error);
-  process.exit(1);
-});
-```
-
 ## Supported API methods
 
-- [Cancel a subscription](https://docs.stripe.com/api/subscriptions/cancel)
-- [Create a coupon](https://docs.stripe.com/api/coupons/create)
-- [Create a customer](https://docs.stripe.com/api/customers/create)
-- [Create a payment link](https://docs.stripe.com/api/payment-link/create)
-- [Create a price](https://docs.stripe.com/api/prices/create)
-- [Create a product](https://docs.stripe.com/api/products/create)
-- [Create a refund](https://docs.stripe.com/api/refunds/create)
-- [Create an invoice item](https://docs.stripe.com/api/invoiceitems/create)
-- [Create an invoice](https://docs.stripe.com/api/invoices/create)
-- [Finalize an invoice](https://docs.stripe.com/api/invoices/finalize)
-- [List all coupons](https://docs.stripe.com/api/coupons/list)
-- [List all customers](https://docs.stripe.com/api/customers/list)
-- [List all disputes](https://docs.stripe.com/api/disputes/list)
-- [List all prices](https://docs.stripe.com/api/prices/list)
-- [List all products](https://docs.stripe.com/api/products/list)
-- [List all subscriptions](https://docs.stripe.com/api/subscriptions/list)
-- [Retrieve balance](https://docs.stripe.com/api/balance/balance_retrieve)
-- [Update a dispute](https://docs.stripe.com/api/disputes/update)
-- [Update a subscription](https://docs.stripe.com/api/subscriptions/update)
+See the [Stripe MCP](https://docs.stripe.com/mcp) docs for a list of supported methods.
 
 [python-sdk]: https://github.com/stripe/stripe-python
 [node-sdk]: https://github.com/stripe/stripe-node
 [api-keys]: https://dashboard.stripe.com/account/apikeys
+
+## License
+
+[MIT](LICENSE)
